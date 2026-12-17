@@ -63,9 +63,15 @@ npm run build
 - `backend/src/controllers`: HTTP request handlers.
 - `backend/src/middleware`: authentication, validation, and error handling.
 - `backend/src/models`: Mongoose user, session, and note schemas.
+- `backend/src/routes`: versioned API route definitions.
 - `backend/src/services`: business logic for authentication and notes.
+- `backend/src/utils`: shared errors, cryptography, and logging utilities.
 - `backend/tests`: backend unit and API integration tests.
+- `frontend/src/App.tsx`: application routing and authentication provider.
+- `frontend/src/components`: reusable note editor, profile modal, and route guards.
+- `frontend/src/context`: authentication state and session handling.
+- `frontend/src/pages`: login/registration and notes dashboard screens.
 - `frontend/src/services`: API client with automatic access-token refresh.
-- `frontend/src/App.tsx`: auth screens, route guards, notes workspace, editor, and profile UI.
+- `frontend/src/types`: shared frontend TypeScript types.
 
-See [backend/README.md](backend/README.md) for the API contract.
+See [backend/README.md](backend/README.md) for the backend API contract and setup details.
