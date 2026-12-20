@@ -16,6 +16,7 @@ module.exports = {
           jsx: 'react-jsx',
           module: 'ESNext',
           moduleResolution: 'bundler',
+          verbatimModuleSyntax: false,
           esModuleInterop: true,
           types: ['jest', 'node', 'vite/client'],
         },
