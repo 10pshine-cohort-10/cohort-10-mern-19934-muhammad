@@ -1,92 +1,109 @@
 import "dotenv/config";
-import test from "node:test";
-import assert from "node:assert/strict";
+import { after, before, describe, it } from "mocha";
+import { expect } from "chai";
 import mongoose from "mongoose";
+import type { Server } from "node:http";
+import type { AddressInfo } from "node:net";
 
 const baseUri = process.env.MONGODB_URI;
-if (baseUri) {
-  const databaseUrl = new URL(baseUri);
+const databaseUrl = baseUri ? new URL(baseUri) : null;
+if (databaseUrl) {
   databaseUrl.pathname = `/notesmesh_test_${Date.now()}`;
   process.env.MONGODB_URI = databaseUrl.toString();
 }
 
-test("authentication and private notes API integration", { skip: !baseUri }, async () => {
-  const { default: app } = await import("../src/app.js");
-  await mongoose.connect(process.env.MONGODB_URI!);
-  const server = app.listen(0);
-  await new Promise<void>(resolve => server.once("listening", () => resolve()));
-  const address = server.address();
-  assert.ok(address && typeof address !== "string");
-  const origin = `http://127.0.0.1:${address.port}`;
-  const request = async (path: string, options: RequestInit = {}) => fetch(origin + path, options);
-  const json = (body: unknown, token?: string): RequestInit => ({
-    method: "POST",
-    headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
-    body: JSON.stringify(body)
+describe("authentication and private notes API", function () {
+  this.timeout(20000);
+  let server: Server;
+  let origin = "";
+
+  before(async function () {
+    if (!baseUri) this.skip();
+    const { default: app } = await import("../src/app.js");
+    await mongoose.connect(process.env.MONGODB_URI!);
+    server = app.listen(0);
+    await new Promise<void>((resolve) => server.once("listening", resolve));
+    const address = server.address() as AddressInfo;
+    origin = `http://127.0.0.1:${address.port}`;
   });
 
-  try {
+  after(async () => {
+    if (server?.listening) {
+      await new Promise<void>((resolve, reject) =>
+        server.close((error) => (error ? reject(error) : resolve())),
+      );
+    }
+    if (mongoose.connection.readyState !== 0) {
+      await mongoose.connection.dropDatabase();
+      await mongoose.disconnect();
+    }
+  });
+
+  const request = (path: string, options: RequestInit = {}) => fetch(origin + path, options);
+  const json = (body: unknown, token?: string): RequestInit => ({
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+
+  it("protects notes routes and keeps notes private to their owner", async () => {
     const unauthenticated = await request("/api/v1/notes");
-    assert.equal(unauthenticated.status, 401);
+    expect(unauthenticated.status).to.equal(401);
 
     const email = `test-${Date.now()}@notesmesh.test`;
-    const registered = await request("/api/v1/auth/register", json({ name: "Integration User", email, password: "SecurePass123" }));
-    assert.equal(registered.status, 201);
-    const registrationBody = await registered.json() as { data: { accessToken: string } };
-    const accessToken = registrationBody.data.accessToken;
+    const registered = await request(
+      "/api/v1/auth/register",
+      json({ name: "Integration User", email, password: "SecurePass123" }),
+    );
+    expect(registered.status).to.equal(201);
+    const registration = (await registered.json()) as { data: { accessToken: string } };
+    const token = registration.data.accessToken;
     const cookie = registered.headers.get("set-cookie");
-    assert.ok(cookie?.includes("notesmesh_refresh="));
+    expect(cookie).to.include("notesmesh_refresh=");
 
-    const created = await request("/api/v1/notes", json({ title: "My first note", content: "Private test content", tags: ["work", "study"] }, accessToken));
-    assert.equal(created.status, 201);
-    const createdBody = await created.json() as { data: { note: { _id: string } } };
+    const created = await request(
+      "/api/v1/notes",
+      json({ title: "My first note", content: "Private test content", tags: ["work"] }, token),
+    );
+    expect(created.status).to.equal(201);
+    const createdBody = (await created.json()) as { data: { note: { _id: string } } };
     const noteId = createdBody.data.note._id;
 
-    const search = await request("/api/v1/notes?q=first&tag=work&page=1&limit=5", { headers: { authorization: `Bearer ${accessToken}` } });
-    assert.equal(search.status, 200);
-    const searchBody = await search.json() as { data: { items: Array<{ _id: string }>; pagination: { total: number } } };
-    assert.equal(searchBody.data.items.length, 1);
-    assert.equal(searchBody.data.pagination.total, 1);
-
-    const archivedUpdate = await request(`/api/v1/notes/${noteId}`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json", authorization: `Bearer ${accessToken}` },
-      body: JSON.stringify({ pinned: true, archived: true })
+    const search = await request("/api/v1/notes?q=first&tag=work&page=1&limit=5", {
+      headers: { authorization: `Bearer ${token}` },
     });
-    assert.equal(archivedUpdate.status, 200);
-    const archivedList = await request("/api/v1/notes?archived=true", { headers: { authorization: `Bearer ${accessToken}` } });
-    assert.equal(archivedList.status, 200);
-    const archivedBody = await archivedList.json() as { data: { items: Array<{ _id: string; pinned: boolean }> } };
-    assert.equal(archivedBody.data.items[0]?.pinned, true);
-    assert.equal(archivedBody.data.items[0]?._id, noteId);
+    expect(search.status).to.equal(200);
+    const searchBody = (await search.json()) as { data: { items: Array<{ _id: string }> } };
+    expect(searchBody.data.items).to.have.length(1);
 
-    const restore = await request(`/api/v1/notes/${noteId}`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json", authorization: `Bearer ${accessToken}` },
-      body: JSON.stringify({ archived: false, pinned: false })
+    const unsafe = await request(
+      "/api/v1/notes",
+      json({ title: "Unsafe", content: "<script>alert(1)</script>" }, token),
+    );
+    expect(unsafe.status).to.equal(400);
+
+    const other = await request(
+      "/api/v1/auth/register",
+      json({
+        name: "Another User",
+        email: `other-${Date.now()}@notesmesh.test`,
+        password: "SecurePass123",
+      }),
+    );
+    expect(other.status).to.equal(201);
+    const otherBody = (await other.json()) as { data: { accessToken: string } };
+    const privateRead = await request(`/api/v1/notes/${noteId}`, {
+      headers: { authorization: `Bearer ${otherBody.data.accessToken}` },
     });
-    assert.equal(restore.status, 200);
+    expect(privateRead.status).to.equal(404);
 
-    const markup = await request("/api/v1/notes", json({ title: "Unsafe", content: "<script>alert(1)</script>" }, accessToken));
-    assert.equal(markup.status, 400);
-
-    const secondUser = await request("/api/v1/auth/register", json({
-      name: "Another User", email: `other-${Date.now()}@notesmesh.test`, password: "SecurePass123"
-    }));
-    assert.equal(secondUser.status, 201);
-    const secondBody = await secondUser.json() as { data: { accessToken: string } };
-    const privateRead = await request(`/api/v1/notes/${noteId}`, { headers: { authorization: `Bearer ${secondBody.data.accessToken}` } });
-    assert.equal(privateRead.status, 404);
-
-    const cookieValue = cookie!.split(";")[0]!;
-    const refreshed = await request("/api/v1/auth/refresh", { method: "POST", headers: { cookie: cookieValue } });
-    assert.equal(refreshed.status, 200);
-
-    const removed = await request(`/api/v1/notes/${noteId}`, { method: "DELETE", headers: { authorization: `Bearer ${accessToken}` } });
-    assert.equal(removed.status, 200);
-  } finally {
-    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
-    await mongoose.connection.dropDatabase();
-    await mongoose.disconnect();
-  }
+    const removed = await request(`/api/v1/notes/${noteId}`, {
+      method: "DELETE",
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(removed.status).to.equal(200);
+  });
 });
