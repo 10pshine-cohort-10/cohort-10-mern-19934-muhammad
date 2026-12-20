@@ -8,8 +8,8 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "mocha --import tsx \"tests/**/*.test.ts\"",
-    "test:coverage": "c8 --reporter=text --reporter=lcov mocha --import tsx \"tests/**/*.test.ts\""
+    "test": "tsx ./node_modules/mocha/bin/mocha.js \"tests/**/*.test.ts\"",
+    "test:coverage": "c8 --reporter=text --reporter=lcov tsx ./node_modules/mocha/bin/mocha.js \"tests/**/*.test.ts\""
   },
   "dependencies": {
     "cors": "^2.8.5",
