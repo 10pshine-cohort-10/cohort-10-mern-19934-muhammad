@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useMemo, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react";
 import {
   Bold,
   Code,
@@ -210,7 +210,7 @@ export function NoteEditor({
     }
   }
 
-  function handlePaste(event: React.ClipboardEvent<HTMLDivElement>) {
+  function handlePaste(event: ClipboardEvent<HTMLDivElement>) {
     // Insert plain text only: pasted markup cannot inject arbitrary HTML into the editor.
     event.preventDefault();
     const text = event.clipboardData.getData("text/plain");
