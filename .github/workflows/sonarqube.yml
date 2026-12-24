@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feat/combined-auth-notes-testing
+      - fix/rich-text-editor-experience
   pull_request:
     branches:
       - main
@@ -31,6 +32,7 @@ jobs:
         working-directory: backend
         run: |
           npm install
+          npm run build
           npm run test:coverage
 
       - name: Install frontend dependencies and generate coverage
@@ -38,6 +40,7 @@ jobs:
         run: |
           npm install
           npm test -- --coverage
+          npm run build
 
       - name: Run SonarQube scan
         if: ${{ env.SONAR_HOST_URL != '' && env.SONAR_TOKEN != '' }}
