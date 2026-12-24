@@ -243,6 +243,27 @@ h2 { font: 700 29px Manrope, sans-serif; letter-spacing: -.055em; }
 .pagination button { margin: 0 5px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); }
 .pagination button:hover:not(:disabled) { border-color: var(--line-strong); background: var(--panel-hover); }
 .backdrop { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 18px; background: rgba(5, 3, 10, .78); backdrop-filter: blur(9px); }
+.confirm-backdrop { z-index: 20; background: rgba(5, 3, 10, .68); }
+.confirm-dialog { position: relative; width: min(100%, 460px); overflow: hidden; padding: 28px; border: 1px solid var(--line-strong); border-radius: 18px; background: linear-gradient(145deg, #261833, #130d20); box-shadow: 0 28px 100px rgba(0,0,0,.58), 0 0 55px rgba(133,67,190,.16); animation: confirm-in .16s ease-out; }
+.confirm-dialog::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--accent); opacity: .8; }
+.confirm-dialog.confirm-danger::before { background: #dc5b72; }
+.confirm-close { position: absolute; top: 16px; right: 16px; }
+.confirm-icon { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 18px; border: 1px solid rgba(220,91,114,.28); border-radius: 13px; background: rgba(220,91,114,.12); color: #ef8798; }
+.confirm-accent .confirm-icon { border-color: rgba(181,128,232,.28); background: var(--accent-soft); color: #c99af0; }
+.confirm-copy .eyebrow { display: block; margin-bottom: 7px; color: #a78ab9; font-size: 9px; letter-spacing: .18em; }
+.confirm-copy h2 { margin: 0 0 9px; color: var(--text); font: 750 22px Manrope, sans-serif; }
+.confirm-copy p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 24px; }
+.confirm-actions button { min-height: 38px; padding: 9px 14px; border-radius: 9px; font: 700 12px Manrope, sans-serif; }
+.confirm-cancel { border: 1px solid var(--line); background: var(--panel); color: var(--text); }
+.confirm-cancel:hover { background: var(--panel-hover); }
+.confirm-submit { border: 1px solid transparent; color: white; }
+.confirm-submit.danger { background: #b9435d; }
+.confirm-submit.danger:hover { background: #ce4d68; }
+.confirm-submit.accent { background: var(--accent); }
+.confirm-submit.accent:hover { background: var(--accent-2); }
+.confirm-actions button:disabled { cursor: wait; opacity: .65; }
+@keyframes confirm-in { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
 .editor, .profile { width: min(100%, 680px); max-height: 90vh; overflow: auto; padding: 25px; border: 1px solid var(--line-strong); border-radius: 18px; background: linear-gradient(145deg, #211630, #110c1c); box-shadow: 0 25px 90px rgba(0,0,0,.5), 0 0 45px rgba(133, 67, 190, .1); }
 .editorhead { display: flex; justify-content: space-between; align-items: center; }
 .editorhead h2 { margin-bottom: 20px; }
@@ -285,6 +306,7 @@ h2 { font: 700 29px Manrope, sans-serif; letter-spacing: -.055em; }
 [data-theme='light'] .cardbody { color: #756780; }
 [data-theme='light'] .auth-card input, [data-theme='light'] .editor input, [data-theme='light'] .editor textarea, [data-theme='light'] .search, [data-theme='light'] .filters select { background: #fffaff; color: var(--text); }
 [data-theme='light'] .editor, [data-theme='light'] .profile { background: linear-gradient(145deg, #fffaff, #f4eafa); }
+[data-theme='light'] .confirm-dialog { background: linear-gradient(145deg, #fffaff, #f4eafa); }
 [data-theme='light'] .preview { background: #fff; }
 
 @media (max-width: 1050px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -309,6 +331,9 @@ h2 { font: 700 29px Manrope, sans-serif; letter-spacing: -.055em; }
   .grid { grid-template-columns: 1fr; }
   .topbar { padding: 0 15px; }
   .editor, .profile { padding: 17px; }
+  .confirm-dialog { padding: 22px; }
+  .confirm-actions { flex-direction: column-reverse; }
+  .confirm-actions button { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
