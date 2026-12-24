@@ -313,3 +313,78 @@ h2 { font: 700 29px Manrope, sans-serif; letter-spacing: -.055em; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+
+/* Rich-text editor surface */
+.editorbar { flex-wrap: wrap; align-items: center; }
+.editorbar button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.editor-surface {
+  width: 100%;
+  min-height: 260px;
+  max-height: 48vh;
+  overflow: auto;
+  margin: 12px 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  outline: 0;
+  background: rgba(14, 9, 22, .7);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.8;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.editor-surface:focus {
+  border-color: rgba(190, 126, 255, .72);
+  box-shadow: 0 0 0 3px rgba(164, 91, 235, .13);
+}
+.editor-surface:empty::before {
+  content: attr(data-placeholder);
+  color: #776887;
+  pointer-events: none;
+}
+.editor-surface > :first-child { margin-top: 0; }
+.editor-surface > :last-child { margin-bottom: 0; }
+.editor-surface p { margin: 0 0 .8em; }
+.editor-surface h1, .editor-surface h2, .editor-surface h3 {
+  margin: .8em 0 .45em;
+  color: var(--text);
+  font-family: Manrope, sans-serif;
+}
+.editor-surface ul, .editor-surface ol,
+.preview ul, .preview ol {
+  margin: .55em 0 .9em;
+  padding-left: 1.8em;
+}
+.editor-surface li, .preview li { margin: .25em 0; padding-left: .15em; }
+.editor-surface blockquote, .preview blockquote {
+  margin: .8em 0;
+  padding: .25em 1em;
+  border-left: 3px solid var(--accent);
+  color: var(--muted);
+  background: var(--accent-soft);
+}
+.editor-surface pre, .preview pre {
+  overflow-x: auto;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, .2);
+}
+.editor-surface code, .preview code {
+  padding: .1em .3em;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  font-family: Consolas, monospace;
+}
+.editor-surface a, .preview a { color: #c58bff; text-decoration: underline; }
+[data-theme='light'] .editor-surface { background: #fff; }
+@media (max-width: 720px) {
+  .editorbar { gap: 5px; }
+  .editorbar button { min-width: 34px; min-height: 34px; }
+  .editor-surface { min-height: 220px; max-height: 42vh; }
+}
