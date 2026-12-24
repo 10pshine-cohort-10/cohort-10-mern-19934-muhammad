@@ -149,7 +149,7 @@ export function editorHtmlToMarkdown(html: string): string {
         });
       return items.join("\n") + "\n\n";
     }
-    if (tag === "pre") return ```\n${node.textContent ?? ""}\n```\n\n`;
+    if (tag === "pre") return `\\`\\`\\`\\n${node.textContent ?? ""}\\n\\`\\`\\`\\n\\n`;
     if (/^h[1-6]$/.test(tag)) return `${"#".repeat(Number(tag[1]))} ${Array.from(node.childNodes).map(inline).join("")}\n\n`;
     if (tag === "blockquote") return `> ${Array.from(node.childNodes).map((child) => child instanceof Element && child.tagName.toLowerCase() === "p" ? Array.from(child.childNodes).map(inline).join("") : inline(child)).join("")}\n\n`;
     if (tag === "p" || tag === "div") return Array.from(node.childNodes).map(inline).join("").trim() ? `${Array.from(node.childNodes).map(inline).join("").trim()}\n\n` : "";
