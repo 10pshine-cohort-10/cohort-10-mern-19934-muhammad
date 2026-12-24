@@ -49,7 +49,7 @@ export function markdownToEditorHtml(markdown: string): string {
 
   const flushParagraph = () => {
     if (paragraph.length) {
-      blocks.push(`<p>${inline(paragraph.join("<br>"))}</p>`);
+      blocks.push(`<p>${inline(paragraph.join(" "))}</p>`);
       paragraph = [];
     }
   };
@@ -192,6 +192,7 @@ export function NoteEditor({
   function onEditorKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (!(event.ctrlKey || event.metaKey)) return;
     const key = event.key.toLowerCase();
+    const shortcut = event.code === "Digit7" ? "7" : event.code === "Digit8" ? "8" : key;
     const commands: Record<string, () => void> = {
       b: () => command("bold"),
       i: () => command("italic"),
@@ -202,8 +203,8 @@ export function NoteEditor({
       "7": () => command("insertOrderedList"),
       "8": () => command("insertUnorderedList"),
     };
-    const action = commands[key];
-    if (action && (key !== "7" && key !== "8" || event.shiftKey)) {
+    const action = commands[shortcut];
+    if (action && (shortcut !== "7" && shortcut !== "8" || event.shiftKey)) {
       event.preventDefault();
       action();
     }
