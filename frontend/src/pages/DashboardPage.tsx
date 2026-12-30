@@ -20,6 +20,7 @@ import remarkGfm from "remark-gfm";
 import { useAuth } from "../context/AuthContext";
 import { NoteEditor } from "../components/NoteEditor";
 import { ProfileModal } from "../components/ProfileModal";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import api from "../services/api";
 import type { Note, NotePage } from "../types";
 export function DashboardPage() {
@@ -38,6 +39,7 @@ export function DashboardPage() {
   const [editor, setEditor] = useState(false);
   const [editing, setEditing] = useState<Note | null>(null);
   const [profile, setProfile] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Note | null>(null);
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setSearch(query.trim());
@@ -95,10 +97,9 @@ export function DashboardPage() {
     await load();
   }
   async function remove(note: Note) {
-    if (window.confirm("Delete “" + note.title + "”? This cannot be undone.")) {
-      await api.delete("/notes/" + note._id);
-      await load();
-    }
+    await api.delete("/notes/" + note._id);
+    setDeleteTarget(null);
+    await load();
   }
   function edit(note: Note | null) {
     setEditing(note);
@@ -293,7 +294,7 @@ export function DashboardPage() {
                           <Archive size={15} />
                         )}
                       </button>
-                      <button title="Delete" onClick={() => void remove(note)}>
+                      <button title="Delete" onClick={() => setDeleteTarget(note)}>
                         <Trash2 size={15} />
                       </button>
                     </div>
@@ -358,6 +359,22 @@ export function DashboardPage() {
         />
       )}
       {profile && <ProfileModal onClose={() => setProfile(false)} />}
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title="Delete this note?"
+        description={
+          deleteTarget
+            ? `“${deleteTarget.title}” will be permanently removed. This action cannot be undone.`
+            : ""
+        }
+        confirmLabel="Delete note"
+        tone="danger"
+        purpose="delete"
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) return remove(deleteTarget);
+        }}
+      />
     </div>
   );
 }

@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feat/combined-auth-notes-testing
+      - fix/rich-text-editor-experience
   pull_request:
     branches:
       - main
@@ -13,9 +14,25 @@ jobs:
   sonar:
     name: Analyze NotesMesh
     runs-on: ubuntu-latest
+
+    services:
+      mongodb:
+        image: mongo:7.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --eval 'db.adminCommand(\"ping\")'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     env:
       SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      MONGODB_URI: mongodb://127.0.0.1:27017/notesmesh_test
+      JWT_ACCESS_SECRET: notesmesh-ci-access-secret-123456789012345
+      JWT_REFRESH_SECRET: notesmesh-ci-refresh-secret-987654321098765
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -30,14 +47,16 @@ jobs:
       - name: Install backend dependencies and generate coverage
         working-directory: backend
         run: |
-          npm install
+          npm ci
+          npm run build
           npm run test:coverage
 
       - name: Install frontend dependencies and generate coverage
         working-directory: frontend
         run: |
-          npm install
+          npm ci
           npm test -- --coverage
+          npm run build
 
       - name: Run SonarQube scan
         if: ${{ env.SONAR_HOST_URL != '' && env.SONAR_TOKEN != '' }}

@@ -5,6 +5,8 @@ module.exports = {
   extensionsToTreatAsEsm: ['.ts', '.tsx'],
   testMatch: ['<rootDir>/src/**/*.test.ts', '<rootDir>/src/**/*.test.tsx'],
   moduleNameMapper: {
+    '^react-markdown$': '<rootDir>/src/test/mocks/ReactMarkdownMock.tsx',
+    '^remark-gfm$': '<rootDir>/src/test/mocks/remarkGfmMock.ts',
     '^(\\.{1,2}/.*)\\.js$': '$1',
   },
   transform: {
